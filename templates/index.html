@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Job Application Tracker</title>
+
+        <link
+            href = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+            rel = "stylesheet"
+        >
+
+        <style>
+
+            .dashboard-card {
+                transition: transform 0.2s ease, box-shadow 0.2s ease;
+            }
+
+            .dashboard-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12) !important;
+            }
+
+            .status-badge {
+                padding: 0.45em 0.75em;
+                border-radius: 50rem;
+                font-size: 0.8rem;
+            }
+
+            body.dark-mode {
+                background-color: #212529 !important;
+                color: #f8f9fa;
+            }
+
+            body.dark-mode .card {
+                background-color: #343a40;
+                color: #f8f9fa;
+            }
+
+            body.dark-mode .text-muted {
+                color: #adb5bd !important;
+            }
+
+            body.dark-mode .table {
+                color: #f8f9fa;
+            }
+
+            body.dark-mode .table-light {
+                --bs-table-bg: #495057;
+                --bs-table-color: #f8f9fa;
+            }
+
+            body.dark-mode .form-control,
+            body.dark-mode .form-select {
+                background-color: #495057;
+                color: #f8f9fa;
+                border-color: #6c757d;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #adb5bd;
+            }
+
+            body.dark-mode .btn-outline-secondary {
+                color: #f8f9fa;
+                border-color: #adb5bd;
+            }
+
+
+            /* =========================
+                    AI CHATBOT
+            ========================= */
+
+            .chatbot-button {
+                position: fixed;
+                bottom: 25px;
+                right: 25px;
+                width: 55px;
+                height: 55px;
+                border: none;
+                border-radius: 50%;
+                background: #202124;
+                color: white;
+                font-size: 22px;
+                cursor: pointer;
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                z-index: 1000;
+            }
+
+            .chatbot {
+                position: fixed;
+                bottom: 90px;
+                right: 25px;
+                width: 350px;
+                height: 480px;
+                background: white;
+                border: 1px solid #ddd;
+                border-radius: 16px;
+                box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+                display: none;
+                flex-direction: column;
+                overflow: hidden;
+                z-index: 1000;
+            }
+
+            .chatbot-header {
+                padding: 16px;
+                background: #202124;
+                color: white;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .chatbot-header strong {
+                display: block;
+                font-size: 16px;
+            }
+
+            .chatbot-header small {
+                opacity: 0.7;
+                font-size: 12px;
+            }
+
+            #close-chat {
+                background: none;
+                border: none;
+                color: white;
+                font-size: 24px;
+                cursor: pointer;
+            }
+
+            .chat-messages {
+                flex: 1;
+                padding: 15px;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .bot-message,
+            .user-message {
+                max-width: 80%;
+                padding: 10px 13px;
+                border-radius: 12px;
+                font-size: 14px;
+                line-height: 1.4;
+            }
+
+            .bot-message {
+                align-self: flex-start;
+                background: #f1f1f1;
+            }
+
+            .user-message {
+                align-self: flex-end;
+                background: #202124;
+                color: white;
+            }
+
+            .chat-input-area {
+                display: flex;
+                padding: 10px;
+                border-top: 1px solid #ddd;
+                gap: 8px;
+            }
+
+            #chat-input {
+                flex: 1;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                outline: none;
+            }
+
+            #send-message {
+                width: 40px;
+                border: none;
+                border-radius: 8px;
+                background: #202124;
+                color: white;
+                cursor: pointer;
+            }
+
+            /* =========================
+                AI CHATBOT - DARK MODE
+            ========================= */
+
+            body.dark-mode .chatbot {
+                background: #212529;
+                border-color: #495057;
+            }
+
+            body.dark-mode .chat-messages {
+                background: #212529;
+            }
+
+            body.dark-mode .bot-message {
+                background: #343a40;
+                color: #f8f9fa;
+            }
+
+            body.dark-mode .user-message {
+                background: #000000;
+                color: #ffffff;
+            }
+
+            body.dark-mode .chat-input-area {
+                background: #212529;
+                border-top-color: #495057;
+            }
+
+            body.dark-mode #chat-input {
+                background: #343a40;
+                color: #f8f9fa;
+                border-color: #6c757d;
+            }
+
+            body.dark-mode #chat-input::placeholder {
+                color: #adb5bd;
+            }
+
+            body.dark-mode #send-message {
+                background: #000000;
+                color: #ffffff;
+            }
+
+            body.dark-mode #close-chat {
+                color: #ffffff;
+            }
+
+        </style>
+
+    </head>
+
+    <body class="bg-light">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                <div class="container pt-4">
+
+                    {% for category, message in messages %}
+
+                        <div
+                            class="alert alert-{{ category }} alert-dismissible fade show"
+                            role="alert"
+                        >
+                            {{ message }}
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Close"
+                            ></button>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        {% endwith %}
+
+        <div class="container py-5">
+
+            <div class="text-center mb-5">
+
+                <div class="d-flex justify-content-end mb-3">
+
+                    <button
+                        id="themeToggle"
+                        class="btn btn-outline-secondary"
+                        type="button"
+                    >
+                        🌙 Dark Mode
+                    </button>
+
+                </div>
+
+                <div class="mb-3">
+                    <span class="fs-1">💼</span>
+                </div>
+
+                <h1 class="fw-bold">
+                    Job Journey
+                </h1>
+
+                <p class="text-muted">
+                    Track. Apply. Grow.
+                </p>
+
+            </div>
+
+            <!-- Dashboard Statistics -->
+
+            <div class="row g-3 mb-5">
+
+                <!-- Total -->
+
+                <div class="col-md-4">
+
+                    <div class="card shadow-sm text-center h-100 dashboard-card">
+
+                        <div class="card-body">
+
+                            <h6 class="text-muted">
+                                Total Applications
+                            </h6>
+
+                            <h2 class="fw-bold">
+                                {{ stats.total }}
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Applied -->
+
+                <div class="col-md-4">
+
+                    <div class="card shadow-sm text-center h-100 dashboard-card">
+
+                        <div class="card-body">
+
+                            <h6 class="text-muted">
+                                Applied
+                            </h6>
+
+                            <h2 class="fw-bold text-primary">
+                                {{ stats.applied }}
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Assessment -->
+
+                <div class="col-md-4">
+
+                    <div class="card shadow-sm text-center h-100 dashboard-card">
+
+                        <div class="card-body">
+
+                            <h6 class="text-muted">
+                                Assessments
+                            </h6>
+
+                            <h2 class="fw-bold text-warning">
+                                {{ stats.assessment }}
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Interview -->
+
+                <div class="col-md-4">
+
+                    <div class="card shadow-sm text-center h-100 dashboard-card">
+
+                        <div class="card-body">
+
+                            <h6 class="text-muted">
+                                Interviews
+                            </h6>
+
+                            <h2 class="fw-bold text-info">
+                                {{ stats.interview }}
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Rejected -->
+
+                <div class="col-md-4">
+
+                    <div class="card shadow-sm text-center h-100 dashboard-card">
+
+                        <div class="card-body">
+
+                            <h6 class="text-muted">
+                                Rejected
+                            </h6>
+
+                            <h2 class="fw-bold text-danger">
+                                {{ stats.rejected }}
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Selected -->
+
+                <div class="col-md-4">
+
+                    <div class="card shadow-sm text-center h-100 dashboard-card">
+
+                        <div class="card-body">
+
+                            <h6 class="text-muted">
+                                Selected
+                            </h6>
+
+                            <h2 class="fw-bold text-success">
+                                {{ stats.selected }}
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Add Application Card -->
+
+            <div class="card shadow-sm border-0 mb-5">
+
+                <div class="card-body p-4">
+
+                    <h2 class="card-title mb-4">Add a Job Application</h2>
+
+                    <form method="POST">
+
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+                                <label for="company" class="form-label">
+                                    Company
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="company"
+                                    name="company"
+                                    required
+                                >
+                            </div>
+
+
+                            <div class="col-md-6 mb-3">
+                                <label for="role" class="form-label">
+                                    Job Role
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="role"
+                                    name="role"
+                                    required
+                                >
+                            </div>
+
+
+                            <div class="col-md-6 mb-3">
+                                <label for="location" class="form-label">
+                                    Location
+                                </label>
+
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="location"
+                                    name="location"
+                                >
+                            </div>
+
+
+                            <div class="col-md-6 mb-3">
+                                <label for="date" class="form-label">
+                                    Date Applied
+                                </label>
+
+                                <input
+                                    type="date"
+                                    class="form-control"
+                                    id="date"
+                                    name="date"
+                                >
+                            </div>
+
+
+                            <div class="col-md-6 mb-3">
+
+                                <label for="status" class="form-label">
+                                    Status
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="status"
+                                    name="status"
+                                >
+
+                                    <option value="Applied">
+                                        Applied
+                                    </option>
+
+                                    <option value="Assessment">
+                                        Assessment
+                                    </option>
+
+                                    <option value="Interview">
+                                        Interview
+                                    </option>
+
+                                    <option value="Rejected">
+                                        Rejected
+                                    </option>
+
+                                    <option value="Selected">
+                                        Selected
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="col-12 mb-3">
+
+                                <label for="notes" class="form-label">
+                                    Notes
+                                </label>
+
+                                <textarea
+                                    class="form-control"
+                                    id="notes"
+                                    name="notes"
+                                    rows="3"
+                                ></textarea>
+
+                            </div>
+
+                        </div>
+
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                        >
+                            Add Application
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+
+            <!-- Applications Table -->
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-body p-4">
+
+                    <h2 class="card-title mb-4">
+                        My Applications
+                    </h2>
+
+                    <form method="GET" class="mb-4">
+
+                        <div class="row g-2">
+
+                            <!-- Search -->
+
+                            <div class="col-md-5">
+
+                                <input
+                                    type="text"
+                                    name="search"
+                                    class="form-control"
+                                    placeholder="Search by company or role..."
+                                    value="{{ search }}"
+                                >
+
+                            </div>
+
+
+                            <!-- Status Filter -->
+
+                            <div class="col-md-3">
+
+                                <select
+                                    name="status"
+                                    class="form-select"
+                                >
+
+                                    <option value="">
+                                        All Statuses
+                                    </option>
+
+                                    <option
+                                        value="Applied"
+                                        {% if status == "Applied" %}selected{% endif %}
+                                    >
+                                        Applied
+                                    </option>
+
+                                    <option
+                                        value="Assessment"
+                                        {% if status == "Assessment" %}selected{% endif %}
+                                    >
+                                        Assessment
+                                    </option>
+
+                                    <option
+                                        value="Interview"
+                                        {% if status == "Interview" %}selected{% endif %}
+                                    >
+                                        Interview
+                                    </option>
+
+                                    <option
+                                        value="Rejected"
+                                        {% if status == "Rejected" %}selected{% endif %}
+                                    >
+                                        Rejected
+                                    </option>
+
+                                    <option
+                                        value="Selected"
+                                        {% if status == "Selected" %}selected{% endif %}
+                                    >
+                                        Selected
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <!-- Search Button -->
+
+                            <div class="col-md-3">
+
+                                <select
+                                    name="sort"
+                                    class="form-select"
+                                >
+
+                                    <option
+                                        value="newest"
+                                        {% if sort == "newest" %}selected{% endif %}
+                                    >
+                                        Newest First
+                                    </option>
+
+                                    <option
+                                        value="oldest"
+                                        {% if sort == "oldest" %}selected{% endif %}
+                                    >
+                                        Oldest First
+                                    </option>
+
+                                    <option
+                                        value="company_az"
+                                        {% if sort == "company_az" %}selected{% endif %}
+                                    >
+                                        Company A–Z
+                                    </option>
+
+                                    <option
+                                        value="company_za"
+                                        {% if sort == "company_za" %}selected{% endif %}
+                                    >
+                                        Company Z–A
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="col-md-1">
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-primary w-100"
+                                >
+                                    🔍
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle mb-0">
+
+                            <thead class="table-light">
+
+                                <tr>
+                                    <th class="text-nowrap">Company</th>
+                                    <th class="text-nowrap">Role</th>
+                                    <th class="text-nowrap">Location</th>
+                                    <th class="text-nowrap">Date Applied</th>
+                                    <th class="text-nowrap">Status</th>
+                                    <th>Notes</th>
+                                    <th class="text-nowrap">Actions</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {% if applications %}
+
+                                    {% for application in applications %}
+
+                                    <tr>
+
+                                        <td>
+                                            {{ application.company }}
+                                        </td>
+
+                                        <td>
+                                            {{ application.role }}
+                                        </td>
+
+                                        <td>
+                                            {{ application.location }}
+                                        </td>
+
+                                        <td>
+                                            {{ application.date_applied }}
+                                        </td>
+
+                                        <td>
+
+                                            {% if application.status == "Applied" %}
+
+                                                <span class="badge text-bg-primary status-badge">
+                                                    Applied
+                                                </span>
+
+                                            {% elif application.status == "Assessment" %}
+
+                                                <span class="badge text-bg-warning status-badge">
+                                                    Assessment
+                                                </span>
+
+                                            {% elif application.status == "Interview" %}
+
+                                                <span class="badge text-bg-info status-badge">
+                                                    Interview
+                                                </span>
+
+                                            {% elif application.status == "Rejected" %}
+
+                                                <span class="badge text-bg-danger status-badge">
+                                                    Rejected
+                                                </span>
+
+                                            {% elif application.status == "Selected" %}
+
+                                                <span class="badge text-bg-success status-badge">
+                                                    Selected
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="badge text-bg-secondary status-badge">
+                                                    {{ application.status }}
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                        <td style="max-width: 250px;">
+                                            <div class="text-truncate" style="max-width: 250px;">
+                                                {{ application.notes }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+
+                                            <div class="d-flex gap-2">
+
+                                                <a
+                                                    href="{{ url_for('edit_application', id=application.id) }}"
+                                                    class="btn btn-sm btn-outline-primary"
+                                                    title="Edit application"
+                                                >
+                                                    ✏️ Edit
+                                                </a>
+
+                                                <a
+                                                    href="{{ url_for('delete_application', id=application.id) }}"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Are you sure you want to delete this application?');"
+                                                    title="Delete application"
+                                                >
+                                                    🗑️ Delete
+                                                </a>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                    {% endfor %}
+
+                                {% else %}
+
+                                    <tr>
+
+                                        <td colspan="7" class="text-center py-5">
+
+                                            <div class="fs-1 mb-3">
+                                                🔍
+                                            </div>
+
+                                            <h5 class="fw-bold">
+                                                No applications found
+                                            </h5>
+
+                                            <p class="text-muted mb-0">
+                                                Try changing your search or filter.
+                                            </p>
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endif %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <script
+            src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+        </script>
+
+        <script>
+
+            const themeToggle = document.getElementById("themeToggle");
+
+            // Check if the user previously selected dark mode
+            const savedTheme = localStorage.getItem("theme");
+
+            if (savedTheme === "dark") {
+
+                document.body.classList.add("dark-mode");
+                themeToggle.innerHTML = "☀️ Light Mode";
+
+            }
+
+            themeToggle.addEventListener("click", function () {
+
+                document.body.classList.toggle("dark-mode");
+
+                if (document.body.classList.contains("dark-mode")) {
+
+                    themeToggle.innerHTML = "☀️ Light Mode";
+
+                    localStorage.setItem("theme", "dark");
+
+                } else {
+
+                    themeToggle.innerHTML = "🌙 Dark Mode";
+
+                    localStorage.setItem("theme", "light");
+
+                }
+
+            });
+
+        </script>
+
+        <!-- AI CHATBOT -->
+
+        <button id="chatbot-button" class="chatbot-button">
+            💬
+        </button>
+
+        <div id="chatbot" class="chatbot">
+
+            <div class="chatbot-header">
+                <div>
+                    <strong>Jobbo AI</strong>
+                    <small>Your career assistant</small>
+                </div>
+
+                <button id="close-chat">×</button>
+            </div>
+
+            <div id="chat-messages" class="chat-messages">
+
+                <div class="bot-message">
+                    👋 Hi! I'm Jobbo. How can I help you with your job search?
+                </div>
+
+            </div>
+
+            <div class="chat-input-area">
+
+                <input
+                    type="text"
+                    id="chat-input"
+                    placeholder="Ask me something..."
+                >
+
+                <button id="send-message">
+                    ➤
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <script>
+
+            const chatbotButton = document.getElementById("chatbot-button");
+            const chatbot = document.getElementById("chatbot");
+            const closeChat = document.getElementById("close-chat");
+
+            const chatInput = document.getElementById("chat-input");
+            const sendMessage = document.getElementById("send-message");
+            const chatMessages = document.getElementById("chat-messages");
+
+
+            /* Open chatbot */
+
+            chatbotButton.addEventListener("click", () => {
+
+                chatbot.style.display = "flex";
+
+            });
+
+
+            /* Close chatbot */
+
+            closeChat.addEventListener("click", () => {
+
+                chatbot.style.display = "none";
+
+            });
+
+
+            /* Send message */
+
+            async function sendChatMessage() {
+
+                const message = chatInput.value.trim();
+
+                if (!message) {
+                    return;
+                }
+
+
+                /* Show user's message */
+
+                const userMessage = document.createElement("div");
+
+                userMessage.className = "user-message";
+
+                userMessage.textContent = message;
+
+                chatMessages.appendChild(userMessage);
+
+
+                chatInput.value = "";
+
+
+                /* Temporary loading message */
+
+                const botMessage = document.createElement("div");
+
+                botMessage.className = "bot-message";
+
+                botMessage.textContent = "Thinking...";
+
+                chatMessages.appendChild(botMessage);
+
+
+                try {
+
+                    const response = await fetch("http://127.0.0.1:5000/chat", {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            message: message
+                        })
+
+                    });
+
+
+                    const data = await response.json();
+
+
+                    botMessage.textContent = data.response;
+
+                }
+
+                catch (error) {
+
+                    botMessage.textContent =
+                        "Sorry, something went wrong. Please try again.";
+
+                    console.error(error);
+
+                }
+
+
+                /* Scroll to latest message */
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            }
+
+
+            /* Button click */
+
+            sendMessage.addEventListener("click", sendChatMessage);
+
+
+            /* Enter key */
+
+            chatInput.addEventListener("keydown", (event) => {
+
+                if (event.key === "Enter") {
+
+                    sendChatMessage();
+
+                }
+
+            });
+
+        </script>
+
+    </body>
+</html>
